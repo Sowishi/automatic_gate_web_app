@@ -237,3 +237,40 @@
 .report-table-gap {
   margin-top: 16px;
 }
+
+.overview-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.overview-stat-card {
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--panel-bg);
+}
+
+.overview-stat-label {
+  margin: 0;
+  color: var(--panel-subtitle);
+  font-size: 0.9rem;
+}
+
+.overview-stat-value {
+  margin: 8px 0 0;
+  color: var(--panel-title);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.overview-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+}
+
+.chart-wrap {
+  margin-top: 12px;
+}

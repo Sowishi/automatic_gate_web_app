@@ -1,5 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import {
+  isAdminAuthenticated,
+  saveAdminSession,
+  validateAdminCredentials,
+} from '../auth'
 
 const PROJECT_DESCRIPTION = `Our project is an Automated Gate System powered by a Raspberry Pi and an ANPR (Automatic Number Plate Recognition) camera. The system automatically detects and reads the license plate of incoming vehicles. If the plate number is registered in the database, the gate will automatically open without the need for manual intervention. This enhances security, efficiency, and convenience in controlling vehicle access.`
 
@@ -7,10 +12,25 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (isAdminAuthenticated()) {
+      navigate('/admin/overview', { replace: true })
+    }
+  }, [navigate])
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    navigate('/admin/overview')
+    setError('')
+
+    if (!validateAdminCredentials(email, password)) {
+      setError('Invalid email or password.')
+      return
+    }
+
+    saveAdminSession()
+    navigate('/admin/overview', { replace: true })
   }
 
   return (
@@ -68,6 +88,11 @@ export default function LoginPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
+              {error && (
+                <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+                  {error}
+                </p>
+              )}
               <div>
                 <label
                   htmlFor="email"
@@ -96,12 +121,7 @@ export default function LoginPage() {
                   >
                     Password
                   </label>
-                  <button
-                    type="button"
-                    className="text-xs font-medium text-emerald-400/90 hover:text-emerald-300"
-                  >
-                    Forgot password?
-                  </button>
+                 
                 </div>
                 <input
                   id="password"

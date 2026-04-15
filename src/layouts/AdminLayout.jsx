@@ -1,4 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { clearAdminSession } from '../auth'
 
 const navLinkClass = ({ isActive }) =>
   [
@@ -39,7 +40,10 @@ export default function AdminLayout() {
         <div className="border-t border-white/10 p-3">
           <button
             type="button"
-            onClick={() => navigate('/')}
+            onClick={() => {
+              clearAdminSession()
+              navigate('/', { replace: true })
+            }}
             className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-400 transition hover:bg-white/5 hover:text-slate-200"
           >
             Sign out
