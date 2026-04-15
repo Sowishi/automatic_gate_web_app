@@ -14,6 +14,7 @@ const navItems = [
   { to: '/admin/logs', label: 'Data Logs' },
   { to: '/admin/reports', label: 'Generate Reports' },
   { to: '/admin/register', label: 'Register Plate Number' },
+  { to: '/admin/settings', label: 'Settings' },
 ]
 
 export default function AdminLayout() {

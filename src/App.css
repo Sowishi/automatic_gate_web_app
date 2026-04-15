@@ -188,6 +188,22 @@
   font-weight: 600;
 }
 
+.status-success {
+  margin: 0 0 16px;
+  color: #15803d;
+  font-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  .status-success {
+    color: #86efac;
+  }
+}
+
+.settings-form {
+  max-width: 420px;
+}
+
 .modal-overlay {
   position: fixed;
   inset: 0;
