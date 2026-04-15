@@ -1,60 +1,47 @@
-import { useEffect, useMemo, useState } from 'react'
-import { onValue, ref } from 'firebase/database'
-import { jsPDF } from 'jspdf'
-import autoTable from 'jspdf-autotable'
-import { database } from '../../../firebase'
+import { useEffect, useMemo, useState } from "react"
+import { onValue, ref } from "firebase/database"
+import { jsPDF } from "jspdf"
+import autoTable from "jspdf-autotable"
+import { database } from "../../../firebase"
 
 export default function GenerateReports() {
   const [logs, setLogs] = useState([])
   const [registeredPlates, setRegisteredPlates] = useState([])
   const [loading, setLoading] = useState(true)
   const [exporting, setExporting] = useState(false)
-  const [error, setError] = useState('')
-  const [filterMode, setFilterMode] = useState('date')
-  const [selectedDate, setSelectedDate] = useState('')
-  const [startDate, setStartDate] = useState('')
-  const [endDate, setEndDate] = useState('')
+  const [error, setError] = useState("")
+
+  const [filterMode, setFilterMode] = useState("date")
+  const [selectedDate, setSelectedDate] = useState("")
+  const [startDate, setStartDate] = useState("")
+  const [endDate, setEndDate] = useState("")
 
   useEffect(() => {
     let logsLoaded = false
     let platesLoaded = false
 
-    const logsRef = ref(database, 'logs')
-    const platesRef = ref(database, 'plateNumbers')
+    const logsRef = ref(database, "logs")
+    const platesRef = ref(database, "plateNumbers")
 
-    const unlistenLogs = onValue(
-      logsRef,
-      (snapshot) => {
-        const data = snapshot.val()
-        const mapped = data
-          ? Object.entries(data).map(([id, value]) => ({ id, ...value }))
-          : []
-        setLogs(mapped)
-        logsLoaded = true
-        if (logsLoaded && platesLoaded) setLoading(false)
-      },
-      (dbError) => {
-        setError(dbError.message || 'Failed to load report data from logs.')
-        setLoading(false)
-      },
-    )
+    const unlistenLogs = onValue(logsRef, (snapshot) => {
+      const data = snapshot.val()
+      const mapped = data
+        ? Object.entries(data).map(([id, value]) => ({ id, ...value }))
+        : []
+      setLogs(mapped)
+      logsLoaded = true
+      if (logsLoaded && platesLoaded) setLoading(false)
+    })
 
-    const unlistenPlates = onValue(
-      platesRef,
-      (snapshot) => {
-        const data = snapshot.val()
-        const mapped = data
-          ? Object.entries(data).map(([id, value]) => ({ id, ...value }))
-          : []
-        setRegisteredPlates(mapped)
-        platesLoaded = true
-        if (logsLoaded && platesLoaded) setLoading(false)
-      },
-      (dbError) => {
-        setError(dbError.message || 'Failed to load report data from registered plates.')
-        setLoading(false)
-      },
-    )
+    const unlistenPlates = onValue(platesRef, (snapshot) => {
+      const data = snapshot.val()
+      const mapped = data
+        ? Object.entries(data).map(([id, value]) => ({ id, ...value }))
+        : []
+      setRegisteredPlates(mapped)
+      platesLoaded = true
+      if (logsLoaded && platesLoaded) setLoading(false)
+    })
 
     return () => {
       unlistenLogs()
@@ -71,9 +58,9 @@ export default function GenerateReports() {
           selectedDate,
           startDate,
           endDate,
-        }),
+        })
       ),
-    [logs, filterMode, selectedDate, startDate, endDate],
+    [logs, filterMode, selectedDate, startDate, endDate]
   )
 
   const filteredRegisteredPlates = useMemo(
@@ -85,9 +72,9 @@ export default function GenerateReports() {
           selectedDate,
           startDate,
           endDate,
-        }),
+        })
       ),
-    [registeredPlates, filterMode, selectedDate, startDate, endDate],
+    [registeredPlates, filterMode, selectedDate, startDate, endDate]
   )
 
   const reportMeta = useMemo(() => {
@@ -97,238 +84,233 @@ export default function GenerateReports() {
       totalLogs: filteredLogs.length,
       totalRegisteredPlates: filteredRegisteredPlates.length,
     }
-  }, [filteredLogs.length, filteredRegisteredPlates.length])
+  }, [filteredLogs, filteredRegisteredPlates])
 
   const activeFilterLabel = useMemo(() => {
-    if (filterMode === 'date') {
-      return selectedDate ? `Date: ${selectedDate}` : 'Date: All'
-    }
-
-    const rangeStart = startDate || 'Any'
-    const rangeEnd = endDate || 'Any'
-    return `Date range: ${rangeStart} to ${rangeEnd}`
+    if (filterMode === "date") return selectedDate || "All dates"
+    return `${startDate || "Any"} → ${endDate || "Any"}`
   }, [filterMode, selectedDate, startDate, endDate])
 
   function handleExportPDF() {
     setExporting(true)
-    setError('')
-
     try {
       const doc = new jsPDF()
 
-      doc.setFontSize(16)
-      doc.text('Gate System Report', 14, 16)
-      doc.setFontSize(11)
-      doc.text(`Generated at: ${reportMeta.generatedAt}`, 14, 24)
-      doc.text(`Total data logs: ${reportMeta.totalLogs}`, 14, 31)
-      doc.text(`Total registered plates: ${reportMeta.totalRegisteredPlates}`, 14, 38)
-      doc.text(`Filter: ${activeFilterLabel}`, 14, 45)
+      doc.text("Gate System Report", 14, 16)
+      doc.text(`Generated: ${reportMeta.generatedAt}`, 14, 24)
 
       autoTable(doc, {
-        startY: 53,
-        head: [['Data Logs ID', 'Plate Number', 'Vehicle Type', 'Date', 'Time']],
-        body: filteredLogs.map((log) => [
-          log.id || '-',
-          log.plateNumber || '-',
-          log.vehicleType || '-',
-          log.entryDate || '-',
-          log.entryTime || '-',
+        startY: 32,
+        head: [["ID", "Plate", "Type", "Date", "Time"]],
+        body: filteredLogs.map((l) => [
+          l.id,
+          l.plateNumber,
+          l.vehicleType,
+          l.entryDate,
+          l.entryTime,
         ]),
-        styles: { fontSize: 9 },
-        headStyles: { fillColor: [22, 163, 74] },
       })
 
       autoTable(doc, {
         startY: doc.lastAutoTable.finalY + 10,
-        head: [['Plate Number', 'Owner Name', 'Vehicle Type', 'Updated At']],
-        body: filteredRegisteredPlates.map((plate) => [
-          plate.plateNumber || '-',
-          plate.ownerName || '-',
-          plate.vehicleType || '-',
-          formatDateTime(plate.updatedAt || plate.createdAt),
+        head: [["Plate", "Owner", "Type", "Updated"]],
+        body: filteredRegisteredPlates.map((p) => [
+          p.plateNumber,
+          p.ownerName,
+          p.vehicleType,
+          formatDateTime(p.updatedAt || p.createdAt),
         ]),
-        styles: { fontSize: 9 },
-        headStyles: { fillColor: [22, 163, 74] },
       })
 
-      doc.save(`gate-system-report-${new Date().toISOString().slice(0, 10)}.pdf`)
-    } catch (pdfError) {
-      setError(pdfError.message || 'Failed to export PDF report.')
+      doc.save("report.pdf")
+    } catch (e) {
+      setError("Failed to export PDF")
     } finally {
       setExporting(false)
     }
   }
 
   return (
-    <section className="panel">
-      <h2 className="panel-title">Generate Reports</h2>
-      <p className="panel-subtitle">
-        Create a combined report from Data Logs and Registered Plate Numbers, then export it as PDF.
-      </p>
+    <div className="min-h-screen bg-slate-950 text-white p-6">
+      {/* HEADER */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">Reports Dashboard</h1>
+          <p className="text-slate-400 text-sm">Generate and export reports</p>
+        </div>
 
-      <div className="sort-toolbar">
-        <select
-          className="form-input"
-          value={filterMode}
-          onChange={(event) => setFilterMode(event.target.value)}
-        >
-          <option value="date">Filter by Date</option>
-          <option value="range">Filter by Date Range</option>
-        </select>
-
-        {filterMode === 'date' ? (
-          <input
-            type="date"
-            className="form-input"
-            value={selectedDate}
-            onChange={(event) => setSelectedDate(event.target.value)}
-          />
-        ) : (
-          <div className="pagination-actions">
-            <input
-              type="date"
-              className="form-input"
-              value={startDate}
-              onChange={(event) => setStartDate(event.target.value)}
-            />
-            <input
-              type="date"
-              className="form-input"
-              value={endDate}
-              onChange={(event) => setEndDate(event.target.value)}
-            />
-          </div>
-        )}
-      </div>
-
-      <div className="toolbar">
         <button
-          type="button"
-          className="button-primary"
-          disabled={loading || exporting}
           onClick={handleExportPDF}
+          disabled={loading || exporting}
+          className="bg-green-500 hover:bg-green-600 transition px-4 py-2 rounded-lg font-medium disabled:opacity-50"
         >
-          {exporting ? 'Exporting PDF...' : 'Export Report as PDF'}
+          {exporting ? "Exporting..." : "Export PDF"}
         </button>
       </div>
 
-      {error && <p className="status-error">{error}</p>}
+      {/* FILTER */}
+      <div className="bg-white/5 backdrop-blur p-4 rounded-xl mb-6 flex flex-wrap gap-3 items-center">
+        <select
+          value={filterMode}
+          onChange={(e) => setFilterMode(e.target.value)}
+          className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm"
+        >
+          <option value="date">Single Date</option>
+          <option value="range">Date Range</option>
+        </select>
 
-      <div className="form-grid">
-        <div className="panel">
-          <h3 className="panel-title">Report Summary</h3>
-          <p className="panel-subtitle">Generated at: {reportMeta.generatedAt}</p>
-          <p>Applied Filter: {activeFilterLabel}</p>
-          <p>Total Data Logs: {reportMeta.totalLogs}</p>
-          <p>Total Registered Plates: {reportMeta.totalRegisteredPlates}</p>
-        </div>
+        {filterMode === "date" ? (
+          <input
+            type="date"
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm"
+          />
+        ) : (
+          <>
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm"
+            />
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm"
+            />
+          </>
+        )}
       </div>
 
-      <div className="table-wrap">
-        <h3 className="panel-title">Data Logs Preview</h3>
-        <table className="data-table">
-          <thead>
+      {/* STATS */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <Stat title="Logs" value={reportMeta.totalLogs} />
+        <Stat title="Plates" value={reportMeta.totalRegisteredPlates} />
+        <Stat title="Filter" value={activeFilterLabel} small />
+        <Stat title="Generated" value={reportMeta.generatedAt} small />
+      </div>
+
+      {/* TABLES */}
+      <div className="grid md:grid-cols-2 gap-6">
+        <TableLogs data={filteredLogs} loading={loading} />
+        <TablePlates data={filteredRegisteredPlates} loading={loading} />
+      </div>
+
+      {error && (
+        <div className="mt-4 bg-red-500/20 text-red-400 p-3 rounded-lg text-sm">
+          {error}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/* COMPONENTS */
+
+function Stat({ title, value, small }) {
+  return (
+    <div className="bg-white/5 backdrop-blur p-4 rounded-xl border border-white/5">
+      <p className="text-slate-400 text-xs">{title}</p>
+      <p className={`${small ? "text-sm" : "text-xl"} font-semibold`}>
+        {value}
+      </p>
+    </div>
+  )
+}
+
+function TableLogs({ data, loading }) {
+  return (
+    <div className="bg-white/5 backdrop-blur rounded-xl p-4 border border-white/5">
+      <h3 className="font-semibold mb-3">Logs</h3>
+      <div className="overflow-auto">
+        <table className="w-full text-sm">
+          <thead className="text-slate-400">
             <tr>
-              <th>Log ID</th>
-              <th>Plate Number</th>
-              <th>Vehicle Type</th>
+              <th className="text-left py-2">ID</th>
+              <th>Plate</th>
+              <th>Type</th>
               <th>Date</th>
               <th>Time</th>
             </tr>
           </thead>
           <tbody>
-            {loading && (
-              <tr>
-                <td colSpan={5}>Loading report data...</td>
-              </tr>
-            )}
-            {!loading && filteredLogs.length === 0 && (
-              <tr>
-                <td colSpan={5}>No data logs found.</td>
-              </tr>
-            )}
-            {!loading &&
-              filteredLogs.slice(0, 10).map((log) => (
-                <tr key={log.id}>
-                  <td>{log.id || '-'}</td>
-                  <td>{log.plateNumber || '-'}</td>
-                  <td>{log.vehicleType || '-'}</td>
-                  <td>{log.entryDate || '-'}</td>
-                  <td>{log.entryTime || '-'}</td>
+            {loading ? (
+              <tr><td colSpan="5">Loading...</td></tr>
+            ) : (
+              data.slice(0, 10).map((l) => (
+                <tr key={l.id} className="border-t border-slate-800 hover:bg-white/5">
+                  <td className="py-2">{l.id}</td>
+                  <td>{l.plateNumber}</td>
+                  <td>{l.vehicleType}</td>
+                  <td>{l.entryDate}</td>
+                  <td>{l.entryTime}</td>
                 </tr>
-              ))}
+              ))
+            )}
           </tbody>
         </table>
       </div>
-
-      <div className="table-wrap report-table-gap">
-        <h3 className="panel-title">Registered Plate Numbers Preview</h3>
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Plate Number</th>
-              <th>Owner Name</th>
-              <th>Vehicle Type</th>
-              <th>Updated At</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading && (
-              <tr>
-                <td colSpan={4}>Loading report data...</td>
-              </tr>
-            )}
-            {!loading && filteredRegisteredPlates.length === 0 && (
-              <tr>
-                <td colSpan={4}>No registered plate numbers found.</td>
-              </tr>
-            )}
-            {!loading &&
-              filteredRegisteredPlates.slice(0, 10).map((plate) => (
-                <tr key={plate.id}>
-                  <td>{plate.plateNumber || '-'}</td>
-                  <td>{plate.ownerName || '-'}</td>
-                  <td>{plate.vehicleType || '-'}</td>
-                  <td>{formatDateTime(plate.updatedAt || plate.createdAt)}</td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    </div>
   )
 }
 
-function formatDateTime(value) {
-  if (!value) return '-'
-  return new Date(value).toLocaleString()
+function TablePlates({ data, loading }) {
+  return (
+    <div className="bg-white/5 backdrop-blur rounded-xl p-4 border border-white/5">
+      <h3 className="font-semibold mb-3">Registered Plates</h3>
+      <div className="overflow-auto">
+        <table className="w-full text-sm">
+          <thead className="text-slate-400">
+            <tr>
+              <th>Plate</th>
+              <th>Owner</th>
+              <th>Type</th>
+              <th>Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr><td colSpan="4">Loading...</td></tr>
+            ) : (
+              data.slice(0, 10).map((p) => (
+                <tr key={p.id} className="border-t border-slate-800 hover:bg-white/5">
+                  <td className="py-2">{p.plateNumber}</td>
+                  <td>{p.ownerName}</td>
+                  <td>{p.vehicleType}</td>
+                  <td>{formatDateTime(p.updatedAt || p.createdAt)}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
+/* HELPERS */
+
+function formatDateTime(val) {
+  if (!val) return "-"
+  return new Date(val).toLocaleString()
 }
 
 function getLogsDateValue(log) {
-  if (log.createdAt) return log.createdAt
-  if (log.entryDate) return `${log.entryDate}T00:00:00`
-  return ''
+  return log.createdAt || `${log.entryDate}T00:00:00`
 }
 
-function isWithinSelectedDateFilter({
-  recordDate,
-  filterMode,
-  selectedDate,
-  startDate,
-  endDate,
-}) {
+function isWithinSelectedDateFilter({ recordDate, filterMode, selectedDate, startDate, endDate }) {
   if (!recordDate) return false
+  const d = new Date(recordDate)
+  if (isNaN(d)) return false
 
-  const parsed = new Date(recordDate)
-  if (Number.isNaN(parsed.getTime())) return false
-  const recordDateOnly = parsed.toISOString().slice(0, 10)
+  const date = d.toISOString().slice(0, 10)
 
-  if (filterMode === 'date') {
-    if (!selectedDate) return true
-    return recordDateOnly === selectedDate
-  }
+  if (filterMode === "date") return !selectedDate || date === selectedDate
+  if (startDate && date < startDate) return false
+  if (endDate && date > endDate) return false
 
-  if (startDate && recordDateOnly < startDate) return false
-  if (endDate && recordDateOnly > endDate) return false
   return true
 }

@@ -380,14 +380,6 @@ export default function DataLogs() {
         >
           {sortOrder === 'latest' ? '↓ Latest first' : '↑ Oldest first'}
         </button>
-        <button
-          style={{ ...styles.generateBtn, opacity: generating ? 0.7 : 1 }}
-          type="button"
-          onClick={handleGenerateSampleData}
-          disabled={generating}
-        >
-          {generating ? '⏳ Generating...' : '+ Sample Data'}
-        </button>
       </div>
 
       {error && <div style={styles.errorMsg}>⚠ {error}</div>}
