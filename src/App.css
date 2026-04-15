@@ -13,6 +13,10 @@
   --btn-secondary-text: #27272a;
   --btn-danger-bg: #dc2626;
   --error: #b91c1c;
+  --toast-success-bg: #166534;
+  --toast-success-text: #f0fdf4;
+  --toast-error-bg: #991b1b;
+  --toast-error-text: #fef2f2;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -31,6 +35,10 @@
     --btn-secondary-text: #f3f4f6;
     --btn-danger-bg: #ef4444;
     --error: #f87171;
+    --toast-success-bg: #14532d;
+    --toast-success-text: #dcfce7;
+    --toast-error-bg: #7f1d1d;
+    --toast-error-text: #fee2e2;
   }
 }
 
@@ -99,6 +107,43 @@
   flex-wrap: wrap;
 }
 
+.toolbar {
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sort-toolbar {
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.search-input {
+  width: min(420px, 100%);
+}
+
+.pagination {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pagination-info {
+  color: var(--panel-subtitle);
+  font-size: 0.9rem;
+}
+
+.pagination-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .button-primary,
 .button-secondary,
 .button-danger {
@@ -141,4 +186,50 @@
   margin: 0 0 16px;
   color: var(--error);
   font-weight: 600;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.6);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 1000;
+}
+
+.modal-card {
+  width: min(560px, 100%);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  padding: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+
+.toast-stack {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1200;
+  display: grid;
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 32px));
+}
+
+.toast {
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+
+.toast-success {
+  background: var(--toast-success-bg);
+  color: var(--toast-success-text);
+}
+
+.toast-error {
+  background: var(--toast-error-bg);
+  color: var(--toast-error-text);
 }
