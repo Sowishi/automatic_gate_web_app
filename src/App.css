@@ -233,3 +233,7 @@
   background: var(--toast-error-bg);
   color: var(--toast-error-text);
 }
+
+.report-table-gap {
+  margin-top: 16px;
+}

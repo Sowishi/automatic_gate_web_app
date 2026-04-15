@@ -107,11 +107,7 @@ export default function DataLogs() {
     <section className="panel">
       <h2 className="panel-title">Vehicle Entry Data Logs</h2>
       <p className="panel-subtitle">
-        Fetching data directly from
-        {' '}
-        <code>/logs</code>
-        {' '}
-        in Firebase Realtime Database.
+       This is where you can monitor the vehicle entry 
       </p>
 
       <div className="toolbar">
