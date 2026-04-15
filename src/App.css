@@ -1,0 +1,144 @@
+:root {
+  --panel-bg: #ffffff;
+  --panel-border: #e4e4e7;
+  --panel-title: #18181b;
+  --panel-subtitle: #3f3f46;
+  --text-main: #27272a;
+  --table-header-bg: #f4f4f5;
+  --input-bg: #ffffff;
+  --input-border: #d4d4d8;
+  --btn-primary-bg: #16a34a;
+  --btn-primary-text: #ffffff;
+  --btn-secondary-bg: #f4f4f5;
+  --btn-secondary-text: #27272a;
+  --btn-danger-bg: #dc2626;
+  --error: #b91c1c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --panel-bg: #111827;
+    --panel-border: #374151;
+    --panel-title: #f9fafb;
+    --panel-subtitle: #d1d5db;
+    --text-main: #f3f4f6;
+    --table-header-bg: #1f2937;
+    --input-bg: #0f172a;
+    --input-border: #334155;
+    --btn-primary-bg: #22c55e;
+    --btn-primary-text: #052e16;
+    --btn-secondary-bg: #1f2937;
+    --btn-secondary-text: #f3f4f6;
+    --btn-danger-bg: #ef4444;
+    --error: #f87171;
+  }
+}
+
+.panel {
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  padding: 20px;
+}
+
+.panel-title {
+  margin: 0;
+  color: var(--panel-title);
+}
+
+.panel-subtitle {
+  margin: 6px 0 16px;
+  color: var(--panel-subtitle);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--text-main);
+}
+
+.data-table th,
+.data-table td {
+  border: 1px solid var(--panel-border);
+  padding: 10px;
+  text-align: left;
+}
+
+.data-table thead tr {
+  background: var(--table-header-bg);
+}
+
+.form-grid {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.form-label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: var(--text-main);
+}
+
+.form-input {
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--text-main);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.button-primary,
+.button-secondary,
+.button-danger {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.button-primary {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+}
+
+.button-secondary {
+  background: var(--btn-secondary-bg);
+  color: var(--btn-secondary-text);
+}
+
+.button-danger {
+  background: var(--btn-danger-bg);
+  color: #ffffff;
+}
+
+.button-primary:disabled,
+.button-secondary:disabled,
+.button-danger:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.action-cell {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.status-error {
+  margin: 0 0 16px;
+  color: var(--error);
+  font-weight: 600;
+}
