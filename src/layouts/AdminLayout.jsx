@@ -11,6 +11,7 @@ const navLinkClass = ({ isActive }) =>
 
 const navItems = [
   { to: '/admin/overview', label: 'Dashboard Overview' },
+  { to: '/admin/monitoring', label: 'Monitoring' },
   { to: '/admin/logs', label: 'Data Logs' },
   { to: '/admin/reports', label: 'Generate Reports' },
   { to: '/admin/register', label: 'Register Plate Number' },
