@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { onValue, ref } from 'firebase/database'
+import { onValue, ref, set } from 'firebase/database'
 import {
   Bar,
   BarChart,
@@ -43,7 +43,40 @@ export default function DashboardOverview() {
   const [registeredPlates, setRegisteredPlates] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [isAuthorize, setIsAuthorize] = useState(false)
+  const [gateSyncLoading, setGateSyncLoading] = useState(true)
+  const [gateToggling, setGateToggling] = useState(false)
   const isDesktop = useDesktopLayout()
+
+  useEffect(() => {
+    const gateRef = ref(database, 'gate/is_authorize')
+    const unsubscribe = onValue(
+      gateRef,
+      (snapshot) => {
+        const v = snapshot.val()
+        setIsAuthorize(v === true || v === 'true' || v === 1)
+        setGateSyncLoading(false)
+      },
+      (dbError) => {
+        setError((prev) => prev || dbError.message || 'Failed to load gate state.')
+        setGateSyncLoading(false)
+      },
+    )
+    return () => unsubscribe()
+  }, [])
+
+  async function handleToggleGate() {
+    setGateToggling(true)
+    setError('')
+    const next = !isAuthorize
+    try {
+      await set(ref(database, 'gate/is_authorize'), next)
+    } catch (dbError) {
+      setError(dbError.message || 'Failed to update gate state.')
+    } finally {
+      setGateToggling(false)
+    }
+  }
 
   useEffect(() => {
     let logsLoaded = false
@@ -175,10 +208,33 @@ export default function DashboardOverview() {
           </p>
         </div>
         <div className="dashboard-hero-aside">
-          <span className="dashboard-live">
-            <span className="dashboard-live-dot" />
-            Live data
-          </span>
+       
+          <button
+            type="button"
+            className={
+              isAuthorize
+                ? 'dashboard-gate-btn dashboard-gate-btn--open'
+                : 'dashboard-gate-btn dashboard-gate-btn--closed'
+            }
+            onClick={handleToggleGate}
+            disabled={gateSyncLoading || gateToggling}
+            aria-pressed={isAuthorize}
+            aria-label={
+              gateSyncLoading
+                ? 'Loading gate state'
+                : isAuthorize
+                  ? 'Gate is open. Click to close.'
+                  : 'Gate is closed. Click to open.'
+            }
+          >
+            <span className="dashboard-gate-btn-indicator" aria-hidden />
+            <span className="dashboard-gate-btn-text">
+              <span className="dashboard-gate-btn-label">Gate</span>
+              <span className="dashboard-gate-btn-state">
+                {gateSyncLoading ? '…' : isAuthorize ? 'Open' : 'Closed'}
+              </span>
+            </span>
+          </button>
         </div>
       </header>
 
