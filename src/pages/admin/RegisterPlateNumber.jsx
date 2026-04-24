@@ -9,6 +9,45 @@ const initialForm = {
 }
 const ROWS_PER_PAGE = 10
 
+const vehicleTypeColors = {
+  Sedan: { bg: '#E6F1FB', text: '#0C447C', dot: '#378ADD' },
+  SUV: { bg: '#E1F5EE', text: '#085041', dot: '#1D9E75' },
+  Motorcycle: { bg: '#FAEEDA', text: '#633806', dot: '#BA7517' },
+  Van: { bg: '#EEEDFE', text: '#3C3489', dot: '#7F77DD' },
+  Truck: { bg: '#FAECE7', text: '#712B13', dot: '#D85A30' },
+}
+
+function VehicleBadge({ type }) {
+  const colors = vehicleTypeColors[type] || { bg: '#F1EFE8', text: '#444441', dot: '#888780' }
+  return (
+    <span
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 5,
+        background: colors.bg,
+        color: colors.text,
+        fontSize: 12,
+        fontWeight: 500,
+        padding: '3px 9px',
+        borderRadius: 20,
+        letterSpacing: '0.02em',
+      }}
+    >
+      <span
+        style={{
+          width: 6,
+          height: 6,
+          borderRadius: '50%',
+          background: colors.dot,
+          flexShrink: 0,
+        }}
+      />
+      {type}
+    </span>
+  )
+}
+
 export default function RegisterPlateNumber() {
   const [form, setForm] = useState(initialForm)
   const [records, setRecords] = useState([])
@@ -215,24 +254,51 @@ export default function RegisterPlateNumber() {
   }, [currentPage, totalPages])
 
   return (
-    <section className="panel">
-      <h2 className="panel-title">Register Plate Number</h2>
-      <p className="panel-subtitle">
-      This is the verified and registered plate number authorized for gate entry.      </p>
+    <div className="register-page">
+      <div className="register-bg" aria-hidden />
+      <header className="register-hero">
+        <div>
+          <div className="register-eyebrow">Registry</div>
+          <h1 className="register-title">Register plate number</h1>
+          <p className="register-lede">
+            Manage authorized plates for gate entry. Only vehicles on this list are treated as
+            registered when matching logs to your fleet.
+          </p>
+          <div className="register-meta">
+            <span className="register-pill">
+              <strong>{records.length}</strong>
+              {' '}
+              {records.length === 1 ? 'plate' : 'plates'}
+              {searchTerm.trim() && sortedRecords.length !== records.length && (
+                <>
+                  {' '}
+                  ·
+                  {' '}
+                  <strong>{sortedRecords.length}</strong>
+                  {' '}
+                  matching
+                </>
+              )}
+            </span>
+          </div>
+        </div>
+        <div className="register-hero-actions">
+          <button className="button-primary" type="button" onClick={handleAddNew}>
+            Add plate number
+          </button>
+        </div>
+      </header>
 
-      <div className="toolbar">
-        <button className="button-primary" type="button" onClick={handleAddNew}>
-          Add Plate Number
-        </button>
-      </div>
+      {error && <p className="status-error" style={{ marginBottom: 12 }}>{error}</p>}
 
-      <div className="sort-toolbar mt-5">
+      <div className="register-toolbar">
         <input
           type="search"
-          className="form-input search-input "
-          placeholder="Search plate, owner, or type..."
+          className="register-search"
+          placeholder="Search plate, owner, or type…"
           value={searchTerm}
           onChange={(event) => setSearchTerm(event.target.value)}
+          aria-label="Search plate numbers"
         />
         <button
           className="button-secondary"
@@ -241,66 +307,87 @@ export default function RegisterPlateNumber() {
         >
           Sort:
           {' '}
-          {sortOrder === 'latest' ? 'Latest' : 'Oldest'}
+          {sortOrder === 'latest' ? 'Latest first' : 'Oldest first'}
         </button>
       </div>
 
-      {error && <p className="status-error">{error}</p>}
-
-      <div className="table-wrap">
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Plate Number</th>
-              <th>Owner Name</th>
-              <th>Vehicle Type</th>
-              <th>Updated At</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading && (
+      <div className="register-table-shell">
+        <div className="register-table-inner">
+          <table className="register-table">
+            <thead>
               <tr>
-                <td colSpan={5}>Loading plate numbers...</td>
+                <th>Plate number</th>
+                <th>Owner</th>
+                <th>Vehicle type</th>
+                <th>Last updated</th>
+                <th>Actions</th>
               </tr>
-            )}
-            {!loading && sortedRecords.length === 0 && (
-              <tr>
-                <td colSpan={5}>
-                  {searchTerm ? 'No matching plate numbers found.' : 'No plate numbers registered yet.'}
-                </td>
-              </tr>
-            )}
-            {paginatedRecords.map((record) => (
-              <tr key={record.id}>
-                <td>{record.plateNumber}</td>
-                <td>{record.ownerName}</td>
-                <td>{record.vehicleType}</td>
-                <td>{formatDateTime(record.updatedAt || record.createdAt)}</td>
-                <td className="action-cell">
-                  <button
-                    type="button"
-                    className="button-secondary"
-                    onClick={() => handleEdit(record)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="button-danger"
-                    onClick={() => openDeleteModal(record)}
-                  >
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {loading && (
+                <tr>
+                  <td colSpan={5}>
+                    <div className="register-empty">Loading plate numbers…</div>
+                  </td>
+                </tr>
+              )}
+              {!loading && sortedRecords.length === 0 && (
+                <tr>
+                  <td colSpan={5}>
+                    <div className="register-empty">
+                      {searchTerm
+                        ? 'No matching plate numbers. Try a different search.'
+                        : 'No plate numbers yet. Add your first vehicle to the registry.'}
+                    </div>
+                  </td>
+                </tr>
+              )}
+              {!loading &&
+                paginatedRecords.map((record) => (
+                  <tr key={record.id}>
+                    <td>
+                      <span className="register-plate">{record.plateNumber}</span>
+                    </td>
+                    <td>
+                      <span className="register-owner">{record.ownerName}</span>
+                    </td>
+                    <td>
+                      {record.vehicleType
+                        ? <VehicleBadge type={record.vehicleType} />
+                        : '—'}
+                    </td>
+                    <td>
+                      <span className="register-updated">
+                        {formatRegisterUpdated(record.updatedAt || record.createdAt)}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="register-actions">
+                        <button
+                          type="button"
+                          className="register-btn-edit"
+                          onClick={() => handleEdit(record)}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="register-btn-del"
+                          onClick={() => openDeleteModal(record)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {!loading && sortedRecords.length > 0 && (
-        <div className="pagination">
+        <div className="register-pagination">
           <span className="pagination-info">
             Page
             {' '}
@@ -309,6 +396,12 @@ export default function RegisterPlateNumber() {
             of
             {' '}
             {totalPages}
+            {' '}
+            (
+            {sortedRecords.length}
+            {' '}
+            {sortedRecords.length === 1 ? 'row' : 'rows'}
+            )
           </span>
           <div className="pagination-actions">
             <button
@@ -332,12 +425,17 @@ export default function RegisterPlateNumber() {
       )}
 
       {isFormModalOpen && (
-        <div className="modal-overlay" role="dialog" aria-modal="true">
-          <div className="modal-card">
-            <h3 className="panel-title">{isEditing ? 'Update Plate Number' : 'Add Plate Number'}</h3>
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="register-form-title">
+          <div className="modal-card modal-card--register">
+            <h2 id="register-form-title" className="panel-title">
+              {isEditing ? 'Update plate number' : 'Add plate number'}
+            </h2>
+            <p className="panel-subtitle" style={{ marginTop: 4 }}>
+              Plate and owner are required. Vehicle type helps group logs and reports.
+            </p>
             <form className="form-grid" onSubmit={handleSubmit}>
               <label className="form-label" htmlFor="plateNumber">
-                Plate Number
+                Plate number
                 <input
                   id="plateNumber"
                   name="plateNumber"
@@ -345,23 +443,25 @@ export default function RegisterPlateNumber() {
                   value={form.plateNumber}
                   onChange={handleChange}
                   placeholder="ABC-1234"
+                  autoComplete="off"
                 />
               </label>
 
               <label className="form-label" htmlFor="ownerName">
-                Owner Name
+                Owner name
                 <input
                   id="ownerName"
                   name="ownerName"
                   className="form-input"
                   value={form.ownerName}
                   onChange={handleChange}
-                  placeholder="Owner full name"
+                  placeholder="Full name"
+                  autoComplete="name"
                 />
               </label>
 
               <label className="form-label" htmlFor="vehicleType">
-                Vehicle Type
+                Vehicle type
                 <select
                   id="vehicleType"
                   name="vehicleType"
@@ -379,7 +479,7 @@ export default function RegisterPlateNumber() {
 
               <div className="form-actions">
                 <button className="button-primary" type="submit" disabled={submitting}>
-                  {submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Record'}
+                  {submitting ? 'Saving…' : isEditing ? 'Save changes' : 'Create record'}
                 </button>
                 <button className="button-secondary" type="button" onClick={closeFormModal}>
                   Cancel
@@ -391,13 +491,15 @@ export default function RegisterPlateNumber() {
       )}
 
       {isDeleteModalOpen && (
-        <div className="modal-overlay" role="dialog" aria-modal="true">
-          <div className="modal-card">
-            <h3 className="panel-title">Delete Plate Number</h3>
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="register-delete-title">
+          <div className="modal-card modal-card--register">
+            <h2 id="register-delete-title" className="panel-title">Delete plate number</h2>
             <p className="panel-subtitle">
-              Are you sure you want to delete
+              This removes the plate from the registry. Log history is unchanged. Remove
               {' '}
-              <strong>{deleteTarget?.plateNumber}</strong>
+              <strong className="register-plate" style={{ letterSpacing: '0.05em' }}>
+                {deleteTarget?.plateNumber}
+              </strong>
               ?
             </p>
             <div className="form-actions">
@@ -407,7 +509,7 @@ export default function RegisterPlateNumber() {
                 onClick={handleDelete}
                 disabled={deleting}
               >
-                {deleting ? 'Deleting...' : 'Confirm Delete'}
+                {deleting ? 'Deleting…' : 'Delete'}
               </button>
               <button className="button-secondary" type="button" onClick={closeDeleteModal}>
                 Cancel
@@ -424,12 +526,13 @@ export default function RegisterPlateNumber() {
           </div>
         ))}
       </div>
-    </section>
+    </div>
   )
 }
 
-function formatDateTime(value) {
-  if (!value) return '-'
-
-  return new Date(value).toLocaleString()
+function formatRegisterUpdated(value) {
+  if (!value) return '—'
+  const d = new Date(value)
+  if (Number.isNaN(d.getTime())) return '—'
+  return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
