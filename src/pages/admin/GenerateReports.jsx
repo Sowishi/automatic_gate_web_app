@@ -3,6 +3,11 @@ import { onValue, ref } from "firebase/database"
 import { jsPDF } from "jspdf"
 import autoTable from "jspdf-autotable"
 import { database } from "../../../firebase"
+import {
+  formatLogTableDate,
+  formatLogTableTime,
+  getLogDateValueForFilter,
+} from "../../logUtils"
 
 export default function GenerateReports() {
   const [logs, setLogs] = useState([])
@@ -26,7 +31,7 @@ export default function GenerateReports() {
     const unlistenLogs = onValue(logsRef, (snapshot) => {
       const data = snapshot.val()
       const mapped = data
-        ? Object.entries(data).map(([id, value]) => ({ id, ...value }))
+        ? Object.entries(data).map(([firebaseId, value]) => ({ firebaseId, ...value }))
         : []
       setLogs(mapped)
       logsLoaded = true
@@ -36,7 +41,7 @@ export default function GenerateReports() {
     const unlistenPlates = onValue(platesRef, (snapshot) => {
       const data = snapshot.val()
       const mapped = data
-        ? Object.entries(data).map(([id, value]) => ({ id, ...value }))
+        ? Object.entries(data).map(([firebaseId, value]) => ({ firebaseId, ...value }))
         : []
       setRegisteredPlates(mapped)
       platesLoaded = true
@@ -53,7 +58,7 @@ export default function GenerateReports() {
     () =>
       logs.filter((log) =>
         isWithinSelectedDateFilter({
-          recordDate: getLogsDateValue(log),
+          recordDate: getLogDateValueForFilter(log),
           filterMode,
           selectedDate,
           startDate,
@@ -101,13 +106,15 @@ export default function GenerateReports() {
 
       autoTable(doc, {
         startY: 32,
-        head: [["ID", "Plate", "Type", "Date", "Time"]],
+        head: [["ID", "Plate", "Owner", "Type", "Status", "Date", "Time"]],
         body: filteredLogs.map((l) => [
-          l.id,
-          l.plateNumber,
-          l.vehicleType,
-          l.entryDate,
-          l.entryTime,
+          l.id || "—",
+          l.plateNumber || "—",
+          l.ownerName || "—",
+          l.vehicleType || "—",
+          l.status || "—",
+          formatLogTableDate(l),
+          formatLogTableTime(l),
         ]),
       })
 
@@ -230,22 +237,26 @@ function TableLogs({ data, loading }) {
             <tr>
               <th className="text-left py-2">ID</th>
               <th>Plate</th>
+              <th>Owner</th>
               <th>Type</th>
+              <th>Status</th>
               <th>Date</th>
               <th>Time</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan="5">Loading...</td></tr>
+              <tr><td colSpan="7">Loading...</td></tr>
             ) : (
               data.slice(0, 10).map((l) => (
-                <tr key={l.id} className="border-t border-slate-800 hover:bg-white/5">
-                  <td className="py-2">{l.id}</td>
-                  <td>{l.plateNumber}</td>
-                  <td>{l.vehicleType}</td>
-                  <td>{l.entryDate}</td>
-                  <td>{l.entryTime}</td>
+                <tr key={l.firebaseId || l.id} className="border-t border-slate-800 hover:bg-white/5">
+                  <td className="py-2">{l.id || "—"}</td>
+                  <td>{l.plateNumber || "—"}</td>
+                  <td>{l.ownerName || "—"}</td>
+                  <td>{l.vehicleType || "—"}</td>
+                  <td>{l.status || "—"}</td>
+                  <td>{formatLogTableDate(l)}</td>
+                  <td>{formatLogTableTime(l)}</td>
                 </tr>
               ))
             )}
@@ -275,7 +286,7 @@ function TablePlates({ data, loading }) {
               <tr><td colSpan="4">Loading...</td></tr>
             ) : (
               data.slice(0, 10).map((p) => (
-                <tr key={p.id} className="border-t border-slate-800 hover:bg-white/5">
+                <tr key={p.firebaseId || p.id} className="border-t border-slate-800 hover:bg-white/5">
                   <td className="py-2">{p.plateNumber}</td>
                   <td>{p.ownerName}</td>
                   <td>{p.vehicleType}</td>
@@ -297,12 +308,11 @@ function formatDateTime(val) {
   return new Date(val).toLocaleString()
 }
 
-function getLogsDateValue(log) {
-  return log.createdAt || `${log.entryDate}T00:00:00`
-}
-
 function isWithinSelectedDateFilter({ recordDate, filterMode, selectedDate, startDate, endDate }) {
-  if (!recordDate) return false
+  if (!recordDate) {
+    if (filterMode === "date") return !selectedDate
+    return !startDate && !endDate
+  }
   const d = new Date(recordDate)
   if (isNaN(d)) return false
 

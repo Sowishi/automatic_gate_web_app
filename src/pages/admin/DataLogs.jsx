@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 import { onValue, push, ref } from 'firebase/database'
 import { database } from '../../../firebase'
+import {
+  formatLogTableDate,
+  formatLogTableTime,
+  getLogTimeMs,
+} from '../../logUtils'
 
 const ROWS_PER_PAGE = 10
 const DESKTOP_MEDIA = '(min-width: 1280px)'
@@ -11,6 +16,30 @@ const vehicleTypeColors = {
   Motorcycle: { bg: '#FAEEDA', text: '#633806', dot: '#BA7517' },
   Van: { bg: '#EEEDFE', text: '#3C3489', dot: '#7F77DD' },
   Truck: { bg: '#FAECE7', text: '#712B13', dot: '#D85A30' },
+}
+
+function StatusBadge({ status }) {
+  const s = (status || '').toLowerCase()
+  const authorized = s === 'authorized'
+  return (
+    <span
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        fontSize: 11,
+        fontWeight: 600,
+        padding: '3px 10px',
+        borderRadius: 999,
+        letterSpacing: '0.04em',
+        textTransform: 'uppercase',
+        background: authorized ? 'rgba(29, 158, 117, 0.15)' : 'rgba(120, 120, 120, 0.15)',
+        color: authorized ? '#0d5c3d' : 'var(--color-text-secondary)',
+        border: `0.5px solid ${authorized ? 'rgba(29, 158, 117, 0.35)' : 'var(--color-border-tertiary)'}`,
+      }}
+    >
+      {status || '—'}
+    </span>
+  )
 }
 
 function VehicleBadge({ type }) {
@@ -102,14 +131,45 @@ export default function DataLogs() {
   async function handleGenerateSampleData() {
     setGenerating(true)
     setError('')
+    const base = Date.now()
     const sampleLogs = [
-      { id: 'LOG-001', plateNumber: 'ABC-1234', vehicleType: 'Sedan', entryDate: '2026-04-15', entryTime: '07:42 AM' },
-      { id: 'LOG-002', plateNumber: 'XYZ-5678', vehicleType: 'SUV', entryDate: '2026-04-15', entryTime: '08:05 AM' },
-      { id: 'LOG-003', plateNumber: 'JLM-9021', vehicleType: 'Motorcycle', entryDate: '2026-04-15', entryTime: '08:26 AM' },
-      { id: 'LOG-004', plateNumber: 'QWE-7410', vehicleType: 'Van', entryDate: '2026-04-15', entryTime: '09:14 AM' },
+      {
+        id: 'LOG-001',
+        ownerName: 'Kurt Lawrence',
+        plateNumber: 'GAQ9876',
+        status: 'authorized',
+        vehicleType: 'Van',
+        timestamp: base - 3 * 60 * 60 * 1000,
+      },
+      {
+        id: 'LOG-002',
+        ownerName: 'Alex Rivera',
+        plateNumber: 'ABC-1234',
+        status: 'authorized',
+        vehicleType: 'Sedan',
+        timestamp: base - 26 * 60 * 60 * 1000,
+      },
+      {
+        id: 'LOG-003',
+        ownerName: '—',
+        plateNumber: 'JLM-9021',
+        status: 'unauthorized',
+        vehicleType: 'Motorcycle',
+        timestamp: base - 50 * 60 * 60 * 1000,
+      },
+      {
+        id: 'LOG-004',
+        ownerName: 'Morgan Lee',
+        plateNumber: 'QWE-7410',
+        status: 'authorized',
+        vehicleType: 'SUV',
+        timestamp: base - 74 * 60 * 60 * 1000,
+      },
     ]
     try {
-      await Promise.all(sampleLogs.map((log) => push(ref(database, 'logs'), { ...log, createdAt: new Date().toISOString() })))
+      await Promise.all(
+        sampleLogs.map((log) => push(ref(database, 'logs'), { ...log })),
+      )
     } catch (dbError) {
       setError(dbError.message || 'Failed to generate sample logs.')
     } finally {
@@ -120,18 +180,25 @@ export default function DataLogs() {
   const filteredLogs = logs.filter((log) => {
     const keyword = searchTerm.trim().toLowerCase()
     if (!keyword) return true
+    const dateStr = formatLogTableDate(log)
+    const timeStr = formatLogTableTime(log)
     return (
       (log.id || '').toLowerCase().includes(keyword) ||
       (log.plateNumber || '').toLowerCase().includes(keyword) ||
       (log.vehicleType || '').toLowerCase().includes(keyword) ||
+      (log.ownerName || '').toLowerCase().includes(keyword) ||
+      (log.status || '').toLowerCase().includes(keyword) ||
       (log.entryDate || '').toLowerCase().includes(keyword) ||
-      (log.entryTime || '').toLowerCase().includes(keyword)
+      (log.entryTime || '').toLowerCase().includes(keyword) ||
+      String(log.timestamp || '').includes(keyword) ||
+      dateStr.toLowerCase().includes(keyword) ||
+      timeStr.toLowerCase().includes(keyword)
     )
   })
 
   const sortedLogs = [...filteredLogs].sort((a, b) => {
-    const aTime = new Date(a.createdAt || 0).getTime()
-    const bTime = new Date(b.createdAt || 0).getTime()
+    const aTime = getLogTimeMs(a)
+    const bTime = getLogTimeMs(b)
     return sortOrder === 'latest' ? bTime - aTime : aTime - bTime
   })
 
@@ -260,7 +327,7 @@ export default function DataLogs() {
     table: {
       width: '100%',
       borderCollapse: 'collapse',
-      minWidth: isDesktop ? 980 : 720,
+      minWidth: isDesktop ? 1120 : 800,
       fontSize: isDesktop ? 14 : 13,
     },
     th: {
@@ -368,7 +435,7 @@ export default function DataLogs() {
           <input
             type="search"
             style={styles.searchInput}
-            placeholder="Search plate, type, date..."
+            placeholder="Search ID, plate, owner, status, time..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -380,6 +447,7 @@ export default function DataLogs() {
         >
           {sortOrder === 'latest' ? '↓ Latest first' : '↑ Oldest first'}
         </button>
+ 
       </div>
 
       {error && <div style={styles.errorMsg}>⚠ {error}</div>}
@@ -390,7 +458,9 @@ export default function DataLogs() {
             <tr>
               <th style={styles.th}>Log ID</th>
               <th style={styles.th}>Plate</th>
+              <th style={styles.th}>Owner</th>
               <th style={styles.th}>Vehicle Type</th>
+              <th style={styles.th}>Status</th>
               <th style={styles.th}>Date</th>
               <th style={styles.th}>Time</th>
             </tr>
@@ -398,15 +468,15 @@ export default function DataLogs() {
           <tbody>
             {loading && (
               <tr>
-                <td colSpan={5} style={styles.emptyRow}>
+                <td colSpan={7} style={styles.emptyRow}>
                   Loading entries…
                 </td>
               </tr>
             )}
             {!loading && sortedLogs.length === 0 && (
               <tr>
-                <td colSpan={5} style={styles.emptyRow}>
-                  {searchTerm ? 'No logs match your search.' : 'No entries yet — generate sample data to get started.'}
+                <td colSpan={7} style={styles.emptyRow}>
+                  {searchTerm ? 'No logs match your search.' : 'No entries yet — add sample data to try the table.'}
                 </td>
               </tr>
             )}
@@ -421,11 +491,15 @@ export default function DataLogs() {
                 <td style={styles.td}>
                   <span style={styles.platePill}>{log.plateNumber || '—'}</span>
                 </td>
+                <td style={styles.td}>{log.ownerName || '—'}</td>
                 <td style={styles.td}>
                   {log.vehicleType ? <VehicleBadge type={log.vehicleType} /> : '—'}
                 </td>
-                <td style={styles.tdMuted}>{log.entryDate || '—'}</td>
-                <td style={styles.tdMuted}>{log.entryTime || '—'}</td>
+                <td style={styles.td}>
+                  <StatusBadge status={log.status} />
+                </td>
+                <td style={styles.tdMuted}>{formatLogTableDate(log)}</td>
+                <td style={styles.tdMuted}>{formatLogTableTime(log)}</td>
               </tr>
             ))}
           </tbody>

@@ -14,6 +14,7 @@ import {
   YAxis,
 } from 'recharts'
 import { database } from '../../../firebase'
+import { logDayKey } from '../../logUtils'
 
 const PIE_COLORS = ['#34d399', '#22d3ee', '#a78bfa', '#fbbf24', '#fb7185', '#4ade80']
 
@@ -111,7 +112,7 @@ export default function DashboardOverview() {
 
     const entriesByDayMap = {}
     for (const log of logs) {
-      const day = extractDateFromLog(log)
+      const day = logDayKey(log)
       if (!day) continue
       entriesByDayMap[day] = (entriesByDayMap[day] || 0) + 1
     }
@@ -376,8 +377,3 @@ function normalizePlateNumber(value) {
   return (value || '').trim().toUpperCase()
 }
 
-function extractDateFromLog(log) {
-  if (log.entryDate) return log.entryDate
-  if (log.createdAt) return new Date(log.createdAt).toISOString().slice(0, 10)
-  return ''
-}
